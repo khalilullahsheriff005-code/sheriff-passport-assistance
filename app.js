@@ -1,7 +1,7 @@
 
 /* ==========================================
    SHERIFF PASSPORT ASSISTANCE
-   COMPLETE UPDATED FRONTEND APPLICATION
+   COMPLETE FRONTEND + GA4 ANALYTICS
 ========================================== */
 
 const $ = id => document.getElementById(id);
@@ -103,6 +103,16 @@ function setButtonLoading(button, loading, normalText) {
 
   button.disabled = loading;
   button.textContent = loading ? "Please wait..." : normalText;
+}
+
+/* ==========================================
+   GOOGLE ANALYTICS 4 EVENT TRACKING
+========================================== */
+
+function trackGAEvent(eventName, parameters = {}) {
+  if (typeof window.gtag === "function") {
+    window.gtag("event", eventName, parameters);
+  }
 }
 
 /* ==========================================
@@ -227,13 +237,18 @@ function setupServiceFilters() {
 }
 
 /* ==========================================
-   SERVICE DETAILS
+   SERVICE DETAILS + GA4 TRACKING
 ========================================== */
 
 function setupServiceCards() {
   document.querySelectorAll(".service-card").forEach(card => {
     card.addEventListener("click", () => {
       selectedService = card.dataset.service || "";
+
+      // GA4: Track service selection
+      trackGAEvent("select_service", {
+        service_name: selectedService
+      });
 
       if ($("modalIcon")) {
         $("modalIcon").textContent = card.dataset.icon || "✦";
@@ -258,6 +273,12 @@ function setupServiceCards() {
   });
 
   $("modalApply")?.addEventListener("click", () => {
+
+    // GA4: Track service application click
+    trackGAEvent("click_apply_service", {
+      service_name: selectedService
+    });
+
     closeModal($("serviceModal"));
 
     if (currentUser) {
@@ -270,19 +291,16 @@ function setupServiceCards() {
 
 /* ==========================================
    MODAL CONTROLS
-   FIXED CUSTOMER + ADMIN LOGIN BUTTONS
 ========================================== */
 
 function setupModals() {
 
-  // Close buttons
   document.querySelectorAll("[data-close-modal]").forEach(button => {
     button.addEventListener("click", () => {
       closeModal(button.closest(".modal-backdrop"));
     });
   });
 
-  // Close when clicking outside modal
   document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
     backdrop.addEventListener("click", event => {
       if (event.target === backdrop) {
@@ -291,27 +309,23 @@ function setupModals() {
     });
   });
 
-  // Customer Login, Signup and Admin Login
   document.querySelectorAll(
     "[data-open-auth], [data-open-admin-auth]"
   ).forEach(button => {
 
     button.addEventListener("click", () => {
 
-      // Admin Login button
       if (button.hasAttribute("data-open-admin-auth")) {
         openAuth("login");
         return;
       }
 
-      // Customer Login / Signup button
       openAuth(button.dataset.openAuth || "login");
 
     });
 
   });
 
-  // Escape key closes modal
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       document.querySelectorAll(".modal-backdrop").forEach(modal => {
@@ -757,7 +771,11 @@ function setupRequestForm() {
 
       if (error) throw error;
 
-      // Email notification is a separate operation.
+      // GA4: Track successful request submission.
+      // Do not send customer details or request contents.
+      trackGAEvent("submit_assistance_request", {
+        service_name: service
+      });
 
       let emailSent = false;
 
